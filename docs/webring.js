@@ -128,7 +128,7 @@
       var body = 'Retrosocial webring join request\nsite: ' + siteUrl + '\nnpub(hex): ' + pk;
       if (!(window.nostr.nip04 && window.nostr.nip04.encrypt)) throw new Error('no-nip04');
       return Promise.resolve(window.nostr.nip04.encrypt(CONFIG.host, body)).then(function (ciphertext) {
-        return window.nostr.signEvent({ kind: 4, created_at: Math.floor(Date.now() / 1000), tags: [['p', CONFIG.host]], content: ciphertext });
+        return window.nostr.signEvent({ kind: 4, created_at: Math.floor(Date.now() / 1000), tags: [['p', CONFIG.host], ['t', 'retrosocial-webring-join']], content: ciphertext });
       });
     }).then(function (signed) {
       if (!signed || !signed.id) { say('Signing did not complete.'); return; }

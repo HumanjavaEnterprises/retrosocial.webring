@@ -11,17 +11,22 @@
   the host key (e.g. NostrKey holding @vveerrgg). The widget (webring.html) reads what you publish here.
 -->
 <style>
-  body { margin:0; background:#0e0f1a; color:#f2f3f7; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  body { margin:0; background:#0b1220; color:#f2f3f7; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
   .wrap { max-width:720px; margin:0 auto; padding:48px 18px 80px; }
   h1 { font-size:26px; }
   p { color:#9aa0b4; }
   code { background:rgba(255,255,255,0.07); padding:1px 6px; border-radius:4px; font-size:0.9em; }
   textarea { width:100%; box-sizing:border-box; min-height:280px; background:#0c0d16; color:#f2f3f7; border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:12px; font:13px/1.5 ui-monospace,Menlo,monospace; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
-  button { background:#22d3ee; color:#06121a; border:none; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
-  button.ghost { background:transparent; border:1px solid #22d3ee; color:#22d3ee; }
-  .status { color:#9aa0b4; font-size:13px; }
-  a { color:#22d3ee; }
+  button { background:#2dd4bf; color:#06121a; border:none; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid #2dd4bf; color:#2dd4bf; }
+  .status { color:#94a3b8; font-size:13px; }
+  a { color:#2dd4bf; }
+  h2 { font-size:19px; margin:30px 0 6px; }
+  .req { border:1px solid #24314a; border-radius:10px; padding:12px 14px; margin:10px 0; background:#0f1828; }
+  .req .u { color:#f8fafc; font-weight:600; word-break:break-all; }
+  .req .k { color:#94a3b8; font-size:12px; font-family:ui-monospace,Menlo,monospace; word-break:break-all; margin:4px 0 8px; }
+  .req button { padding:7px 14px; font-size:13px; }
 </style>
 </head>
 <body>
@@ -47,7 +52,13 @@
     <button id="publish" type="button">Sign &amp; publish ring &rarr;</button>
     <span id="status" class="status"></span>
   </div>
-  <p class="status">Join requests arrive as encrypted DMs to the host. Read them in any Nostr client, then add the member here and re-publish.</p>
+  <h2>Join requests</h2>
+  <p class="status">Encrypted DMs asking to join the ring, decrypted here with your key. Click "Add to members" to drop one into the list above, then Sign &amp; publish.</p>
+  <div class="row">
+    <button class="ghost" id="load-req" type="button">Load join requests</button>
+    <span id="req-status" class="status"></span>
+  </div>
+  <div id="requests"></div>
 </div>
 
 <script>
@@ -94,6 +105,63 @@
       });
     }).catch(function () { set('status', 'Cancelled.'); });
   });
+
+  // ---- Join requests inbox: find tagged DMs to the host, decrypt, offer one-click add ----
+  var CH = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+  function polymod(v){var G=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3],c=1,p,i;for(p=0;p<v.length;p++){var b=c>>25;c=((c&0x1ffffff)<<5)^v[p];for(i=0;i<5;i++)if((b>>i)&1)c^=G[i];}return c;}
+  function hrpExp(h){var r=[],i;for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)>>5);r.push(0);for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)&31);return r;}
+  function cksum(h,d){var v=hrpExp(h).concat(d).concat([0,0,0,0,0,0]),m=polymod(v)^1,r=[],p;for(p=0;p<6;p++)r.push((m>>(5*(5-p)))&31);return r;}
+  function to5(bytes){var acc=0,bits=0,r=[],i;for(i=0;i<bytes.length;i++){acc=(acc<<8)|bytes[i];bits+=8;while(bits>=5){bits-=5;r.push((acc>>bits)&31);}}if(bits>0)r.push((acc<<(5-bits))&31);return r;}
+  function hexToNpub(hex){var b=[],i;for(i=0;i<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16));var d=to5(b),comb=d.concat(cksum('npub',d)),s='npub1',j;for(j=0;j<comb.length;j++)s+=CH.charAt(comb[j]);return s;}
+
+  function addMember(url, pubkeyHex) {
+    var parsed; try { parsed = JSON.parse(ta.value); } catch (e) { set('req-status', 'Fix the members JSON above first.'); return; }
+    if (!Array.isArray(parsed.members)) parsed.members = [];
+    var npub = hexToNpub(pubkeyHex);
+    var dup = parsed.members.some(function (m) { return m.npub === npub || (m.url && url && m.url.replace(/\/+$/, '') === url.replace(/\/+$/, '')); });
+    if (dup) { set('req-status', 'Already in the ring.'); return; }
+    var name = url; try { name = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
+    parsed.members.push({ url: url, npub: npub, name: name });
+    ta.value = JSON.stringify(parsed, null, 2);
+    set('req-status', 'Added ' + name + ' to the list above. Review, then Sign & publish.');
+  }
+
+  document.getElementById('load-req').addEventListener('click', function () {
+    if (!window.nostr || !window.nostr.nip04 || typeof window.nostr.nip04.decrypt !== 'function') { set('req-status', 'Your signer must support NIP-04 decrypt. Sign in as the host.'); return; }
+    set('req-status', 'Loading…'); document.getElementById('requests').textContent = '';
+    var events = {}, open = CONFIG.relays.length;
+    CONFIG.relays.forEach(function (url) {
+      var ws; try { ws = new WebSocket(url); } catch (e) { if (--open <= 0) finishReq(events); return; }
+      var sub = 'jr-' + Math.random().toString(36).slice(2, 9);
+      ws.onopen = function () { try { ws.send(JSON.stringify(['REQ', sub, { kinds: [4], '#p': [CONFIG.host], '#t': ['retrosocial-webring-join'], limit: 100 }])); } catch (e) {} };
+      ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (!Array.isArray(d)) return; if (d[0] === 'EVENT' && d[1] === sub) { var ev = d[2]; if (ev && ev.id && !events[ev.id]) events[ev.id] = ev; } else if (d[0] === 'EOSE' && d[1] === sub) { try { ws.close(); } catch (e) {} } };
+      ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      ws.onclose = function () { if (--open <= 0) finishReq(events); };
+    });
+  });
+
+  function finishReq(events) {
+    var box = document.getElementById('requests');
+    var list = Object.keys(events).map(function (k) { return events[k]; }).sort(function (a, b) { return b.created_at - a.created_at; });
+    var shown = 0, i = 0;
+    (function next() {
+      if (i >= list.length) { set('req-status', shown ? (shown + ' request(s).') : 'No join requests found yet.'); return; }
+      var ev = list[i++];
+      Promise.resolve(window.nostr.nip04.decrypt(ev.pubkey, ev.content)).then(function (txt) {
+        if (txt && /Retrosocial webring join request/i.test(txt)) {
+          var mu = txt.match(/site:\s*(\S+)/i), url = mu ? mu[1] : '';
+          if (url) {
+            shown++;
+            var div = document.createElement('div'); div.className = 'req';
+            var u = document.createElement('div'); u.className = 'u'; u.textContent = url; div.appendChild(u);
+            var k = document.createElement('div'); k.className = 'k'; k.textContent = 'from ' + ev.pubkey.slice(0, 12) + '…' + ev.pubkey.slice(-6) + '  ·  ' + new Date(ev.created_at * 1000).toISOString().slice(0, 10); div.appendChild(k);
+            var btn = document.createElement('button'); btn.textContent = 'Add to members'; btn.onclick = (function (uu, pp) { return function () { addMember(uu, pp); }; })(url, ev.pubkey); div.appendChild(btn);
+            box.appendChild(div);
+          }
+        }
+      }).catch(function () {}).then(next);
+    })();
+  }
 })();
 </script>
 </body>
