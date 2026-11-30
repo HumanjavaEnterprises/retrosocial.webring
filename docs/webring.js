@@ -22,6 +22,7 @@
     host: mount.getAttribute('data-host') || '5189fd3b5dee360ec51bd89c319771e3fed345ae05f02e761883999717bb282b', // @vveerrgg
     ringId: mount.getAttribute('data-ring') || 'retrosocial-webring',
     site: mount.getAttribute('data-site') || (location.origin || ''),
+    manage: mount.getAttribute('data-manage') || 'https://humanjavaenterprises.github.io/retrosocial.webring/manage.html',
     relays: (mount.getAttribute('data-relays') || 'wss://relay.damus.io,wss://nos.lol,wss://relay.primal.net').split(',').map(function (s) { return s.trim(); }).filter(Boolean)
   };
 
@@ -49,6 +50,8 @@
       + '.rsw-join input{width:100%;box-sizing:border-box;background:#0c0d16;color:var(--rsw-text);border:1px solid var(--rsw-line);border-radius:8px;padding:9px;font:inherit;margin:8px 0;}'
       + '.rsw-join button.rsw-send{background:var(--rsw-accent);color:#06121a;border:none;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;}'
       + '.rsw-status{color:var(--rsw-mute);font-size:13px;}'
+      + '.rsw-manage{display:inline-block;margin:2px 0 8px;color:var(--rsw-accent);font-size:13px;text-decoration:none;}'
+      + '.rsw-manage:hover{text-decoration:underline;}'
       + '@media(max-width:480px){.rsw-bar{font-size:12px;padding:9px 10px;gap:7px;}.rsw-sheet{padding:16px 14px 26px;}.rsw-sheet h2{font-size:17px;}}';
     var s = document.createElement('style'); s.id = 'rsw-styles'; s.textContent = css; document.head.appendChild(s);
   }
@@ -90,6 +93,8 @@
     var close = document.createElement('button'); close.className = 'rsw-close'; close.textContent = '×'; close.onclick = closeSheet; wrap.appendChild(close);
     var h = document.createElement('h2'); h.textContent = ringName; wrap.appendChild(h);
     var sub = document.createElement('p'); sub.className = 'rsw-status'; sub.textContent = members.length + (members.length === 1 ? ' site in the ring.' : ' sites in the ring. A curated circle.'); wrap.appendChild(sub);
+
+    if (CONFIG.manage) { var mg = document.createElement('a'); mg.className = 'rsw-manage'; mg.href = CONFIG.manage; mg.target = '_blank'; mg.rel = 'noopener'; mg.textContent = '⚙ Host? Manage the ring →'; wrap.appendChild(mg); }
 
     members.forEach(function (m) {
       var row = document.createElement('div'); row.className = 'rsw-member';
