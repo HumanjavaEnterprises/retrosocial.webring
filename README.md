@@ -14,19 +14,26 @@ Before feeds, you found good sites by following a ring from one to the next, eac
 last. Nostr makes that sovereign again: the ring is a signed list on open relays, and the widget is a
 static file with no server behind it. A curated circle, minus the lock-in.
 
-## The two files
-- **`webring.html`** — the widget members drop into their footer. Renders a bar
-  (**&larr; prev &middot; random &middot; next &rarr;**) plus a "the ring" bottom sheet listing up to
-  32 members, each linking to their site and their Nostr profile. Includes a "Request to join" button.
+## The pieces (served from `docs/`, live on GitHub Pages)
+- **`webring.js`** — the widget. Members embed it with a `<div>` + one `<script>` (below). Renders a
+  bar (**&larr; prev &middot; random &middot; next &rarr;**) plus a "the ring" bottom sheet listing up
+  to 32 members, each linking to their site and Nostr profile, with a "Request to join" button. Styles
+  inject themselves; no dependencies.
+- **`webring.html`** — a live demo of the widget.
 - **`manage.html`** — the host tool. Edit the member list and sign/publish the ring event with the
   host key. Only the host's signature is read, so the ring stays curated.
 
 ## For members (add the widget)
-1. Copy `webring.html`'s `<script>` and a container (`<div id="retrosocial-webring"></div>`) into
-   your footer, or host the file as-is.
-2. Set `CONFIG.site` to **your** site URL (so the widget knows where you sit in the ring) and
-   `CONFIG.host` / `CONFIG.ringId` to the ring you belong to.
-3. Host it anywhere static.
+Add two lines to your footer:
+
+```html
+<div id="retrosocial-webring" data-site="https://your-site.com"></div>
+<script src="https://humanjavaenterprises.github.io/retrosocial.webring/webring.js" defer></script>
+```
+
+Set `data-site` to your URL. Optional `data-host` / `data-ring` / `data-relays` select a specific ring
+(the defaults target this one). Prefer no third-party script? Copy `docs/webring.js` and host it
+yourself.
 
 ## For the host (run the ring)
 1. Open `manage.html` signed in as the ring's Nostr key (e.g. NostrKey holding the host identity).

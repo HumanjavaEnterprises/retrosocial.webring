@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webring demo</title>
+<style>
+  body { margin:0; background:#0e0f1a; color:#f2f3f7; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  .demo { max-width:620px; margin:0 auto; padding:48px 18px; }
+  .demo h1 { font-size:24px; }
+  .demo p { color:#9aa0b4; }
+  .demo code { background:rgba(255,255,255,0.08); padding:1px 6px; border-radius:4px; font-size:0.9em; }
+</style>
+</head>
+<body>
+<div class="demo">
+  <h1>Retrosocial Webring</h1>
+  <p>The bar below is the live widget reading the ring from Nostr. To add it to your own site, drop a
+  container and one script into your footer:</p>
+  <p><code>&lt;div id="retrosocial-webring" data-site="https://your-site.com"&gt;&lt;/div&gt;</code><br>
+  <code>&lt;script src="webring.js" defer&gt;&lt;/script&gt;</code></p>
+  <p>See the <a href="./" style="color:#22d3ee;">landing page</a> for the full setup, and
+  <code>manage.html</code> (host only) to maintain the ring.</p>
+</div>
+
+<!-- the widget: a container (configured via data-*) + the script -->
+<div id="retrosocial-webring"
+     data-site="https://humanjavaenterprises.github.io/retrosocial.webring/"
+     style="max-width:620px;margin:0 auto 48px;"></div>
+<script src="webring.js" defer></script>
+</body>
+</html>

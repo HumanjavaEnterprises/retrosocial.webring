@@ -71,11 +71,14 @@
 
   <h2>Set it up</h2>
   <p>
-    <a class="btn-link" href="https://github.com/HumanjavaEnterprises/retrosocial.webring/blob/main/webring.html">Get webring.html (the widget) &rarr;</a>
-    <a class="btn-link" href="https://github.com/HumanjavaEnterprises/retrosocial.webring/blob/main/manage.html">Get manage.html (host tool) &rarr;</a>
+    <a class="btn-link" href="webring.html">See the live demo &rarr;</a>
+    <a class="btn-link" href="manage.html">Host tool (manage.html) &rarr;</a>
   </p>
+  <p><strong>Members</strong> add two lines to the footer:</p>
+  <pre><code>&lt;div id="retrosocial-webring" data-site="https://your-site.com"&gt;&lt;/div&gt;
+&lt;script src="https://humanjavaenterprises.github.io/retrosocial.webring/webring.js" defer&gt;&lt;/script&gt;</code></pre>
   <ol>
-    <li><strong>Members:</strong> drop <code>webring.html</code>'s script + a <code>&lt;div id="retrosocial-webring"&gt;&lt;/div&gt;</code> into your footer, and set <code>CONFIG.site</code> to your URL.</li>
+    <li><strong>Members:</strong> paste the two lines above with <code>data-site</code> set to your URL. Styles inject themselves. (Prefer no third-party script? Copy <code>webring.js</code> and host it yourself.)</li>
     <li><strong>Host:</strong> open <code>manage.html</code> signed in as the ring's key, edit the members, and publish. The ring is a signed Nostr event; re-publish to update it.</li>
     <li><strong>Joining is curated:</strong> the widget's "Request to join" button sends the host a private encrypted DM. The host approves and adds the member.</li>
   </ol>
