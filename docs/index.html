@@ -94,10 +94,10 @@
 
   <section>
     <h2>Add it to your site</h2>
-    <p class="lede">Members add two lines to the footer:</p>
-    <pre><code>&lt;div id="retrosocial-webring" data-site="https://your-site.com"&gt;&lt;/div&gt;
+    <p class="lede">Members add two lines to the footer. No config: the widget finds its ring from your own domain.</p>
+    <pre><code>&lt;div id="retrosocial-webring"&gt;&lt;/div&gt;
 &lt;script src="https://humanjavaenterprises.github.io/retrosocial.webring/webring.js" defer&gt;&lt;/script&gt;</code></pre>
-    <p class="lede" style="font-size:0.92rem;">Styles inject themselves. Hosts run the ring with <a href="manage.html">manage.html</a> (sign in as the ring key, edit members, publish). Prefer no third-party script? Copy <code>webring.js</code> and host it yourself.</p>
+    <p class="lede" style="font-size:0.92rem;">Styles inject themselves; member data lives entirely in Nostr. Hosts run the ring with <a href="manage.html">manage.html</a> (sign in as the ring key, edit members, publish). Prefer no third-party script? Copy <code>webring.js</code> and host it yourself.</p>
   </section>
 
   <section>
@@ -111,7 +111,7 @@
 
   <section>
     <h2>How it works</h2>
-    <p class="lede">The ring is one addressable Nostr event (<code>kind 30078</code>, <code>d = retrosocial-webring</code>) signed by the host, holding the members as JSON. The widget opens a plain WebSocket to a few relays, reads that event, finds the current site, and renders prev / random / next plus a directory of up to 32 members, each with their site and Nostr profile.</p>
+    <p class="lede">A member is a Nostr identity (an npub) that can carry a website and/or just a Nostr profile. The ring is one host-signed addressable Nostr event (<code>kind 30078</code>) tagged with each member's site URL (<code>r</code>) and npub (<code>p</code>). Because the URLs are tags, the widget finds <em style="color:var(--accent);font-style:normal;">its own</em> ring by asking relays which ring lists this site's domain. No per-site config. It renders prev / random / next, and a directory of up to 32 members, pulling each one's Nostr profile (name and avatar) live from relays.</p>
   </section>
 
   <section>

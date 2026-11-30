@@ -24,16 +24,17 @@ static file with no server behind it. A curated circle, minus the lock-in.
   host key. Only the host's signature is read, so the ring stays curated.
 
 ## For members (add the widget)
-Add two lines to your footer:
+Add two lines to your footer. No config: the widget finds its ring from your own domain.
 
 ```html
-<div id="retrosocial-webring" data-site="https://your-site.com"></div>
+<div id="retrosocial-webring"></div>
 <script src="https://humanjavaenterprises.github.io/retrosocial.webring/webring.js" defer></script>
 ```
 
-Set `data-site` to your URL. Optional `data-host` / `data-ring` / `data-relays` select a specific ring
-(the defaults target this one). Prefer no third-party script? Copy `docs/webring.js` and host it
-yourself.
+A member is a Nostr identity (npub) that may carry a website and/or just a Nostr profile. Optional
+overrides on the div: `data-site` (if the engine cannot infer your URL), `data-host` (hex) + `data-ring`
+to pin a specific ring, `data-manage`, `data-relays`. Prefer no third-party script? Copy `docs/webring.js`
+and host it yourself.
 
 ## For the host (run the ring)
 1. Open `manage.html` signed in as the ring's Nostr key (e.g. NostrKey holding the host identity).
@@ -41,10 +42,12 @@ yourself.
 3. Re-publish any time to add or remove members. Join requests arrive as encrypted DMs to the host.
 
 ## How it works
-The ring is one addressable Nostr event (`kind 30078`, `d = retrosocial-webring`) signed by the host,
-holding the members as JSON. The widget opens a plain WebSocket to a few relays, reads the event,
-finds the current site, and renders the navigation plus a directory. No backend, and because the ring
-is curated, only the host's signed list is ever read.
+The ring is one host-signed addressable Nostr event (`kind 30078`, tagged `t=retrosocial-webring`),
+carrying one `r` tag per member site URL and one `p` tag per member npub, with the structured member
+list in the content. Because the URLs are `r` tags, the widget discovers *its own* ring by querying
+relays for the ring that lists this site's domain, so there is no per-site config. It then renders
+prev / random / next and a directory, fetching each member's `kind 0` profile for name and avatar. No
+backend, and only the host's signed list is read.
 
 ## Security / safety
 - **No backend, nothing to hack.** Static, read-only files.

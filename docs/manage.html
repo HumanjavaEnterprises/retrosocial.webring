@@ -32,8 +32,9 @@
 <body>
 <div class="wrap">
   <h1>Manage the ring</h1>
-  <p>Edit the members JSON and publish. Each member is <code>{ "url", "npub", "name" }</code>. Sign in with the
-  <strong>host</strong> key (<span id="host-short"></span>) in your Nostr signer; only the host's signature is read by the widget.</p>
+  <p>Edit the members and publish. Each member is a Nostr identity: <code>{ "npub", "url"?, "name"? }</code>
+  &mdash; <code>npub</code> required, <code>url</code> optional (a member can share just their Nostr profile). Sign in with
+  the <strong>host</strong> key (<span id="host-short"></span>); only the host's signature is read by the widget.</p>
 
   <div class="row">
     <button class="ghost" id="load" type="button">Load current ring</button>
@@ -43,8 +44,8 @@
   <textarea id="json">{
   "name": "Retrosocial Webring",
   "members": [
-    { "url": "https://vveerrgg.online", "npub": "npub12xyl6w6aacmqa3gmmzwrr9m3u0ldx3dwqhczuascswvew9am9q4sfg99cx", "name": "vveerrgg" },
-    { "url": "https://humanjava.com", "npub": "npub1lgnshv2yzas82jpdnsl4zh6e4220ywattncyuyy828eexs70yv7q2s5qrw", "name": "Humanjava" }
+    { "npub": "npub12xyl6w6aacmqa3gmmzwrr9m3u0ldx3dwqhczuascswvew9am9q4sfg99cx", "url": "https://vveerrgg.online", "name": "vveerrgg" },
+    { "npub": "npub1lgnshv2yzas82jpdnsl4zh6e4220ywattncyuyy828eexs70yv7q2s5qrw", "url": "https://humanjava.com", "name": "Humanjava" }
   ]
 }</textarea>
 
@@ -97,7 +98,12 @@
     Promise.resolve(window.nostr.getPublicKey()).then(function (pk) {
       if (pk !== CONFIG.host) { set('status', 'Signer key is not the ring host. Switch to the host identity and try again.'); return; }
       set('status', 'Waiting for your signer…');
-      return window.nostr.signEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', CONFIG.ringId]], content: JSON.stringify(parsed) }).then(function (signed) {
+      var tags = [['d', CONFIG.ringId], ['t', 'retrosocial-webring'], ['title', String(parsed.name || 'Retrosocial Webring')]];
+      parsed.members.forEach(function (m) {
+        if (m && m.url) { m.url = String(m.url).replace(/\/+$/, ''); tags.push(['r', m.url]); }
+        if (m && m.npub) { var hx = npubToHex(m.npub); if (hx) tags.push(['p', hx]); }
+      });
+      return window.nostr.signEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: tags, content: JSON.stringify(parsed) }).then(function (signed) {
         if (!signed || !signed.id) { set('status', 'Signing did not complete.'); return; }
         var sent = 0;
         CONFIG.relays.forEach(function (url) { try { var ws = new WebSocket(url); ws.onopen = function () { try { ws.send(JSON.stringify(['EVENT', signed])); sent++; } catch (e) {} setTimeout(function () { try { ws.close(); } catch (e) {} }, 1500); }; } catch (e) {} });
@@ -113,17 +119,18 @@
   function cksum(h,d){var v=hrpExp(h).concat(d).concat([0,0,0,0,0,0]),m=polymod(v)^1,r=[],p;for(p=0;p<6;p++)r.push((m>>(5*(5-p)))&31);return r;}
   function to5(bytes){var acc=0,bits=0,r=[],i;for(i=0;i<bytes.length;i++){acc=(acc<<8)|bytes[i];bits+=8;while(bits>=5){bits-=5;r.push((acc>>bits)&31);}}if(bits>0)r.push((acc<<(5-bits))&31);return r;}
   function hexToNpub(hex){var b=[],i;for(i=0;i<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16));var d=to5(b),comb=d.concat(cksum('npub',d)),s='npub1',j;for(j=0;j<comb.length;j++)s+=CH.charAt(comb[j]);return s;}
+  function npubToHex(np){try{np=String(np).toLowerCase();var pos=np.lastIndexOf('1');if(pos<0)return '';var data=np.slice(pos+1),w=[],i;for(i=0;i<data.length;i++){var v=CH.indexOf(data[i]);if(v<0)return '';w.push(v);}w=w.slice(0,w.length-6);var acc=0,bits=0,by=[];for(i=0;i<w.length;i++){acc=(acc<<5)|w[i];bits+=5;while(bits>=8){bits-=8;by.push((acc>>bits)&255);}}return by.map(function(b){return b.toString(16).padStart(2,'0');}).join('');}catch(e){return '';}}
 
   function addMember(url, pubkeyHex) {
     var parsed; try { parsed = JSON.parse(ta.value); } catch (e) { set('req-status', 'Fix the members JSON above first.'); return; }
     if (!Array.isArray(parsed.members)) parsed.members = [];
     var npub = hexToNpub(pubkeyHex);
-    var dup = parsed.members.some(function (m) { return m.npub === npub || (m.url && url && m.url.replace(/\/+$/, '') === url.replace(/\/+$/, '')); });
-    if (dup) { set('req-status', 'Already in the ring.'); return; }
-    var name = url; try { name = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
-    parsed.members.push({ url: url, npub: npub, name: name });
+    if (parsed.members.some(function (m) { return m.npub === npub; })) { set('req-status', 'Already in the ring.'); return; }
+    var entry = { npub: npub };
+    if (url) { entry.url = String(url).replace(/\/+$/, ''); try { entry.name = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {} }
+    parsed.members.push(entry);
     ta.value = JSON.stringify(parsed, null, 2);
-    set('req-status', 'Added ' + name + ' to the list above. Review, then Sign & publish.');
+    set('req-status', 'Added ' + (entry.name || (npub.slice(0, 12) + '…')) + ' to the list above. Review, then Sign & publish.');
   }
 
   document.getElementById('load-req').addEventListener('click', function () {
@@ -149,15 +156,14 @@
       var ev = list[i++];
       Promise.resolve(window.nostr.nip04.decrypt(ev.pubkey, ev.content)).then(function (txt) {
         if (txt && /Retrosocial webring join request/i.test(txt)) {
-          var mu = txt.match(/site:\s*(\S+)/i), url = mu ? mu[1] : '';
-          if (url) {
-            shown++;
-            var div = document.createElement('div'); div.className = 'req';
-            var u = document.createElement('div'); u.className = 'u'; u.textContent = url; div.appendChild(u);
-            var k = document.createElement('div'); k.className = 'k'; k.textContent = 'from ' + ev.pubkey.slice(0, 12) + '…' + ev.pubkey.slice(-6) + '  ·  ' + new Date(ev.created_at * 1000).toISOString().slice(0, 10); div.appendChild(k);
-            var btn = document.createElement('button'); btn.textContent = 'Add to members'; btn.onclick = (function (uu, pp) { return function () { addMember(uu, pp); }; })(url, ev.pubkey); div.appendChild(btn);
-            box.appendChild(div);
-          }
+          var mu = txt.match(/site:\s*(.+)/i); var url = mu ? mu[1].trim() : '';
+          if (/^\(profile/i.test(url)) url = '';
+          shown++;
+          var div = document.createElement('div'); div.className = 'req';
+          var u = document.createElement('div'); u.className = 'u'; u.textContent = url || '(profile only)'; div.appendChild(u);
+          var k = document.createElement('div'); k.className = 'k'; k.textContent = 'from ' + ev.pubkey.slice(0, 12) + '…' + ev.pubkey.slice(-6) + '  ·  ' + new Date(ev.created_at * 1000).toISOString().slice(0, 10); div.appendChild(k);
+          var btn = document.createElement('button'); btn.textContent = 'Add to members'; btn.onclick = (function (uu, pp) { return function () { addMember(uu, pp); }; })(url, ev.pubkey); div.appendChild(btn);
+          box.appendChild(div);
         }
       }).catch(function () {}).then(next);
     })();
