@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage the ring</title>
+<!--
+  Retrosocial Webring — owner tool. MIT.
+  Edit the members below and publish. The ring is a single addressable Nostr event (kind 30078,
+  d-tag = ringId) signed by the ring HOST. Only the host's signature counts, so run this signed in as
+  the host key (e.g. NostrKey holding @vveerrgg). The widget (webring.html) reads what you publish here.
+-->
+<style>
+  body { margin:0; background:#0e0f1a; color:#f2f3f7; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  .wrap { max-width:720px; margin:0 auto; padding:48px 18px 80px; }
+  h1 { font-size:26px; }
+  p { color:#9aa0b4; }
+  code { background:rgba(255,255,255,0.07); padding:1px 6px; border-radius:4px; font-size:0.9em; }
+  textarea { width:100%; box-sizing:border-box; min-height:280px; background:#0c0d16; color:#f2f3f7; border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:12px; font:13px/1.5 ui-monospace,Menlo,monospace; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+  button { background:#22d3ee; color:#06121a; border:none; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid #22d3ee; color:#22d3ee; }
+  .status { color:#9aa0b4; font-size:13px; }
+  a { color:#22d3ee; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Manage the ring</h1>
+  <p>Edit the members JSON and publish. Each member is <code>{ "url", "npub", "name" }</code>. Sign in with the
+  <strong>host</strong> key (<span id="host-short"></span>) in your Nostr signer; only the host's signature is read by the widget.</p>
+
+  <div class="row">
+    <button class="ghost" id="load" type="button">Load current ring</button>
+    <span id="load-status" class="status"></span>
+  </div>
+
+  <textarea id="json">{
+  "name": "Retrosocial Webring",
+  "members": [
+    { "url": "https://vveerrgg.online", "npub": "npub12xyl6w6aacmqa3gmmzwrr9m3u0ldx3dwqhczuascswvew9am9q4sfg99cx", "name": "vveerrgg" },
+    { "url": "https://humanjava.com", "npub": "npub1lgnshv2yzas82jpdnsl4zh6e4220ywattncyuyy828eexs70yv7q2s5qrw", "name": "Humanjava" }
+  ]
+}</textarea>
+
+  <div class="row">
+    <button id="publish" type="button">Sign &amp; publish ring &rarr;</button>
+    <span id="status" class="status"></span>
+  </div>
+  <p class="status">Join requests arrive as encrypted DMs to the host. Read them in any Nostr client, then add the member here and re-publish.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var CONFIG = {
+    host: '5189fd3b5dee360ec51bd89c319771e3fed345ae05f02e761883999717bb282b', // @vveerrgg (hex)
+    ringId: 'retrosocial-webring',
+    relays: ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net']
+  };
+  document.getElementById('host-short').textContent = CONFIG.host.slice(0, 8) + '…' + CONFIG.host.slice(-4);
+  var ta = document.getElementById('json');
+  function set(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
+
+  document.getElementById('load').addEventListener('click', function () {
+    set('load-status', 'Loading…');
+    var best = null, open = CONFIG.relays.length;
+    CONFIG.relays.forEach(function (url) {
+      var ws; try { ws = new WebSocket(url); } catch (e) { if (--open <= 0 && !best) set('load-status', 'No ring published yet.'); return; }
+      var sub = 'ld-' + Math.random().toString(36).slice(2, 9);
+      ws.onopen = function () { try { ws.send(JSON.stringify(['REQ', sub, { kinds: [30078], authors: [CONFIG.host], '#d': [CONFIG.ringId], limit: 1 }])); } catch (e) {} };
+      ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (!Array.isArray(d)) return;
+        if (d[0] === 'EVENT' && d[1] === sub) { var ev = d[2]; if (ev && (!best || ev.created_at > best.created_at)) { best = ev; try { ta.value = JSON.stringify(JSON.parse(ev.content), null, 2); set('load-status', 'Loaded current ring.'); } catch (e) { set('load-status', 'Loaded, but content was not JSON.'); } } }
+        else if (d[0] === 'EOSE' && d[1] === sub) { try { ws.close(); } catch (e) {} } };
+      ws.onerror = function () { try { ws.close(); } catch (e) {} };
+      ws.onclose = function () { if (--open <= 0 && !best) set('load-status', 'No ring published yet (publish to create it).'); };
+    });
+  });
+
+  document.getElementById('publish').addEventListener('click', function () {
+    var parsed;
+    try { parsed = JSON.parse(ta.value); } catch (e) { set('status', 'Invalid JSON: ' + e.message); return; }
+    if (!parsed || !Array.isArray(parsed.members)) { set('status', 'Need a "members" array.'); return; }
+    if (!window.nostr || typeof window.nostr.signEvent !== 'function') { set('status', 'Need a Nostr signer (NostrKey).'); return; }
+    set('status', 'Checking key…');
+    Promise.resolve(window.nostr.getPublicKey()).then(function (pk) {
+      if (pk !== CONFIG.host) { set('status', 'Signer key is not the ring host. Switch to the host identity and try again.'); return; }
+      set('status', 'Waiting for your signer…');
+      return window.nostr.signEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: [['d', CONFIG.ringId]], content: JSON.stringify(parsed) }).then(function (signed) {
+        if (!signed || !signed.id) { set('status', 'Signing did not complete.'); return; }
+        var sent = 0;
+        CONFIG.relays.forEach(function (url) { try { var ws = new WebSocket(url); ws.onopen = function () { try { ws.send(JSON.stringify(['EVENT', signed])); sent++; } catch (e) {} setTimeout(function () { try { ws.close(); } catch (e) {} }, 1500); }; } catch (e) {} });
+        set('status', 'Published the ring (' + (parsed.members.length) + ' members). Give relays a moment, then check the widget.');
+      });
+    }).catch(function () { set('status', 'Cancelled.'); });
+  });
+})();
+</script>
+</body>
+</html>

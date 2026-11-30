@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability (privately)
+    url: https://github.com/HumanjavaEnterprises/retrosocial.webring/security/policy
+    about: Please do not file security issues publicly. See the security policy for private reporting.

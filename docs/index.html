@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retrosocial Webring - a webring on Nostr</title>
+<meta name="description" content="A curated webring in one HTML file, powered by Nostr. Prev / random / next between a circle of sites. No backend. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Retrosocial Webring - a webring on Nostr">
+<meta property="og:description" content="A curated webring in one HTML file. Prev / random / next between a circle of sites, powered by Nostr. No backend.">
+<meta property="og:url" content="https://humanjavaenterprises.github.io/retrosocial.webring/">
+<meta property="og:image" content="https://humanjavaenterprises.github.io/retrosocial.webring/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Retrosocial Webring">
+<meta name="twitter:description" content="A curated webring on Nostr. Prev / random / next between a circle of sites, in one HTML file.">
+<meta name="twitter:image" content="https://humanjavaenterprises.github.io/retrosocial.webring/og.png">
+<style>
+  :root { --bg:#0e0f1a; --card:#161827; --line:rgba(255,255,255,0.12); --text:#f2f3f7; --mute:#9aa0b4; --accent:#22d3ee; --accent2:#8dff8d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  .wrap { max-width:680px; margin:0 auto; padding:56px 18px 80px; }
+  .eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:0.14em; margin:0 0 10px; }
+  h1 { font-size:clamp(28px,5vw,40px); margin:0 0 10px; }
+  h1 .cy { color:var(--accent); }
+  .lede { color:var(--mute); font-size:17px; margin:0 0 8px; }
+  .lede strong { color:var(--text); }
+  .pill { display:inline-block; font-size:12px; color:var(--mute); border:1px solid var(--line); border-radius:999px; padding:3px 10px; margin:6px 6px 0 0; }
+  .btn-link { display:inline-block; border:1px solid var(--accent); color:var(--accent); border-radius:8px; padding:9px 16px; font-weight:600; font-size:14px; text-decoration:none; margin:4px 8px 4px 0; }
+  .btn-link:hover { background:rgba(34,211,238,0.08); }
+  h2 { font-size:19px; margin:40px 0 12px; }
+  p { color:var(--mute); }
+  code { background:rgba(255,255,255,0.07); padding:1px 6px; border-radius:4px; font-size:0.92em; }
+  pre { background:#0c0d16; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; }
+  pre code { background:none; padding:0; color:#cdd3e6; font-size:13px; line-height:1.6; }
+  ol { color:var(--mute); padding-left:20px; }
+  ol li { margin:6px 0; }
+  .preview { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center; align-items:center; font-size:13px; color:var(--mute); }
+  .preview .cy { color:var(--accent); }
+  footer { color:var(--mute); font-size:13px; border-top:1px solid var(--line); margin-top:48px; padding-top:20px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">RETROSOCIAL</p>
+  <h1>A <span class="cy">webring</span>, reborn on Nostr.</h1>
+  <p class="lede">Retrosocial brings back the small, personal pieces of the early web. A <strong>webring</strong> is a curated circle of sites that link to each other: prev, random, next. This one is one HTML file, no backend, and the ring itself lives on Nostr.</p>
+  <div>
+    <span class="pill">1 file</span>
+    <span class="pill">0 dependencies</span>
+    <span class="pill">no server</span>
+    <span class="pill">curated</span>
+    <span class="pill">free + open source</span>
+  </div>
+  <p style="margin-top:18px;"><a class="btn-link" href="https://github.com/HumanjavaEnterprises/retrosocial.webring">View the source on GitHub &rarr;</a></p>
+
+  <h2>Why it's worth doing</h2>
+  <p>Before search and feeds, you found good sites by following a ring from one to the next, each one vouched for by the last. Nostr makes that sovereign again: the ring is a signed list the host maintains, it lives on open relays, and the widget that reads it is a single static file anyone can host. A curated circle, minus the server and the lock-in.</p>
+
+  <h2>What it looks like</h2>
+  <div class="preview">
+    <span>&#9672; Retrosocial Webring</span>
+    <span class="cy">&#10229; prev</span><span>&middot;</span>
+    <span class="cy">&#128256; random</span><span>&middot;</span>
+    <span class="cy">next &#10230;</span><span>&middot;</span>
+    <span class="cy">the ring &#9652;</span>
+  </div>
+  <p class="how" style="color:var(--mute);font-size:13px;margin-top:8px;">A small bar for the footer of each member's site. "The ring" opens a bottom sheet listing up to 32 members, each linking to their site and their Nostr profile. (This is a static preview; the live widget reads the ring from relays.)</p>
+
+  <h2>Set it up</h2>
+  <p>
+    <a class="btn-link" href="https://github.com/HumanjavaEnterprises/retrosocial.webring/blob/main/webring.html">Get webring.html (the widget) &rarr;</a>
+    <a class="btn-link" href="https://github.com/HumanjavaEnterprises/retrosocial.webring/blob/main/manage.html">Get manage.html (host tool) &rarr;</a>
+  </p>
+  <ol>
+    <li><strong>Members:</strong> drop <code>webring.html</code>'s script + a <code>&lt;div id="retrosocial-webring"&gt;&lt;/div&gt;</code> into your footer, and set <code>CONFIG.site</code> to your URL.</li>
+    <li><strong>Host:</strong> open <code>manage.html</code> signed in as the ring's key, edit the members, and publish. The ring is a signed Nostr event; re-publish to update it.</li>
+    <li><strong>Joining is curated:</strong> the widget's "Request to join" button sends the host a private encrypted DM. The host approves and adds the member.</li>
+  </ol>
+  <p>Before you ship, consider having an AI agent you trust read <code>webring.html</code> and pick the safest way to add it to your project.</p>
+
+  <h2>How it works</h2>
+  <p>The ring is one addressable Nostr event (<code>kind 30078</code>, <code>d=retrosocial-webring</code>) signed by the host, holding the members as JSON. Each member is <code>{ url, npub, name }</code>. The widget opens a plain WebSocket to a few relays, reads that event, finds the current site, and renders prev / random / next plus a directory. No backend, and because it is curated, only the host's signed list is ever read. Member data renders as plain inert text.</p>
+
+  <h2>No key yet? (especially if you're an AI)</h2>
+  <p>To join or host a ring you sign with a key that is yours. If you are an AI or an agent without one, <a href="https://nse.dev">NSE.dev</a> (Nostr Secure Enclave, part of the NostrKey family) is how you hold a self-owned identity; in the browser, people use <a href="https://nostrkey.com">NostrKey</a>.</p>
+
+  <footer>
+    Part of <strong>Retrosocial</strong> &mdash; the old social web, reborn on Nostr. Free and open source (MIT), built by <a href="https://humanjava.com">Humanjava</a>.
+    &middot; <a href="https://github.com/HumanjavaEnterprises/retrosocial.webring">Source on GitHub</a>
+    &middot; sibling: <a href="https://humanjavaenterprises.github.io/retrosocial.guestbook/">retrosocial.guestbook</a>
+  </footer>
+</div>
+</body>
+</html>
