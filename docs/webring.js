@@ -23,7 +23,7 @@
     host: mount.getAttribute('data-host') || '',                       // optional: pin a specific ring host (hex)
     ringId: mount.getAttribute('data-ring') || RING_TAG,               // the ring event d-tag
     site: mount.getAttribute('data-site') || (location.origin || ''),  // this site's URL (for discovery + current-member)
-    manage: mount.getAttribute('data-manage') || 'https://humanjavaenterprises.github.io/retrosocial.webring/manage.html',
+    manage: mount.getAttribute('data-manage') || '',  // set from the ring's "manage" tag if the host declared one
     relays: (mount.getAttribute('data-relays') || 'wss://relay.damus.io,wss://nos.lol,wss://relay.primal.net').split(',').map(function (s) { return s.trim(); }).filter(Boolean)
   };
 
@@ -211,8 +211,11 @@
       if (data && Array.isArray(data.members)) { members = data.members.filter(function (m) { return m && m.npub; }).slice(0, 32); }
       if (data && data.name) ringName = String(data.name);
     } catch (e) { return; }
-    // ring name can also come from a title tag
-    (ev.tags || []).forEach(function (t) { if (t[0] === 'title' && t[1]) ringName = String(t[1]); });
+    // ring name, and the host's manage-panel URL, come from tags
+    (ev.tags || []).forEach(function (t) {
+      if (t[0] === 'title' && t[1]) ringName = String(t[1]);
+      if (t[0] === 'manage' && t[1] && !mount.getAttribute('data-manage')) CONFIG.manage = String(t[1]);
+    });
     var me = norm(CONFIG.site); idx = -1;
     for (var i = 0; i < members.length; i++) { if (members[i].url && norm(members[i].url) === me) { idx = i; break; } }
     layout();

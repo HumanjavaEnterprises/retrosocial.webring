@@ -5,56 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Manage the ring</title>
 <!--
-  Retrosocial Webring — owner tool. MIT.
-  Edit the members below and publish. The ring is a single addressable Nostr event (kind 30078,
-  d-tag = ringId) signed by the ring HOST. Only the host's signature counts, so run this signed in as
-  the host key (e.g. NostrKey holding @vveerrgg). The widget (webring.html) reads what you publish here.
+  Retrosocial Webring — host control panel. MIT.
+  THIS IS YOUR OWN TOOL: host this file on your own site (e.g. yoursite.com/manage.html). The host is
+  whoever is signed in with their Nostr key; the ring is the addressable event (kind 30078, d = ringId)
+  signed by that key. On first setup, "Load my ring" seeds the member list from your own Nostr profile.
+  When you publish, the ring records this page's URL (a "manage" tag) so the widget's "Manage it" link
+  points back here.
 -->
 <style>
-  body { margin:0; background:#0b1220; color:#f2f3f7; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
+  body { margin:0; background:#0b1220; color:#f8fafc; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.6; }
   .wrap { max-width:720px; margin:0 auto; padding:48px 18px 80px; }
   h1 { font-size:26px; }
-  p { color:#9aa0b4; }
+  h2 { font-size:19px; margin:30px 0 6px; }
+  p { color:#94a3b8; }
   code { background:rgba(255,255,255,0.07); padding:1px 6px; border-radius:4px; font-size:0.9em; }
-  textarea { width:100%; box-sizing:border-box; min-height:280px; background:#0c0d16; color:#f2f3f7; border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:12px; font:13px/1.5 ui-monospace,Menlo,monospace; }
+  textarea { width:100%; box-sizing:border-box; min-height:260px; background:#0c1322; color:#f8fafc; border:1px solid #24314a; border-radius:10px; padding:12px; font:13px/1.5 ui-monospace,Menlo,monospace; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
   button { background:#2dd4bf; color:#06121a; border:none; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
   button.ghost { background:transparent; border:1px solid #2dd4bf; color:#2dd4bf; }
   .status { color:#94a3b8; font-size:13px; }
-  a { color:#2dd4bf; }
-  h2 { font-size:19px; margin:30px 0 6px; }
   .req { border:1px solid #24314a; border-radius:10px; padding:12px 14px; margin:10px 0; background:#0f1828; }
   .req .u { color:#f8fafc; font-weight:600; word-break:break-all; }
   .req .k { color:#94a3b8; font-size:12px; font-family:ui-monospace,Menlo,monospace; word-break:break-all; margin:4px 0 8px; }
   .req button { padding:7px 14px; font-size:13px; }
+  a { color:#2dd4bf; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Manage the ring</h1>
-  <p>Edit the members and publish. Each member is a Nostr identity: <code>{ "npub", "url"?, "name"? }</code>
-  &mdash; <code>npub</code> required, <code>url</code> optional (a member can share just their Nostr profile). Sign in with
-  the <strong>host</strong> key (<span id="host-short"></span>); only the host's signature is read by the widget.</p>
+  <p>Your control panel. Sign in with your Nostr key (you are the host: <span id="host-short">(sign in)</span>).
+  <strong>Load my ring</strong> pulls your published ring, or, the first time, seeds the members from your
+  Nostr profile. Each member is <code>{ "npub", "url"?, "name"? }</code> &mdash; <code>npub</code> required,
+  <code>url</code> optional (a member can share just their profile). Host this file on your own site.</p>
 
   <div class="row">
-    <button class="ghost" id="load" type="button">Load current ring</button>
+    <button class="ghost" id="load" type="button">Load my ring</button>
     <span id="load-status" class="status"></span>
   </div>
 
   <textarea id="json">{
   "name": "Retrosocial Webring",
-  "members": [
-    { "npub": "npub12xyl6w6aacmqa3gmmzwrr9m3u0ldx3dwqhczuascswvew9am9q4sfg99cx", "url": "https://vveerrgg.online", "name": "vveerrgg" },
-    { "npub": "npub1lgnshv2yzas82jpdnsl4zh6e4220ywattncyuyy828eexs70yv7q2s5qrw", "url": "https://humanjava.com", "name": "Humanjava" }
-  ]
+  "members": []
 }</textarea>
 
   <div class="row">
     <button id="publish" type="button">Sign &amp; publish ring &rarr;</button>
     <span id="status" class="status"></span>
   </div>
+
   <h2>Join requests</h2>
-  <p class="status">Encrypted DMs asking to join the ring, decrypted here with your key. Click "Add to members" to drop one into the list above, then Sign &amp; publish.</p>
+  <p class="status">Encrypted DMs asking to join, decrypted here with your key. Click "Add to members" to drop one into the list above, then Sign &amp; publish.</p>
   <div class="row">
     <button class="ghost" id="load-req" type="button">Load join requests</button>
     <span id="req-status" class="status"></span>
@@ -66,61 +67,80 @@
 (function () {
   'use strict';
   var CONFIG = {
-    host: '5189fd3b5dee360ec51bd89c319771e3fed345ae05f02e761883999717bb282b', // @vveerrgg (hex)
-    ringId: 'retrosocial-webring',
+    ringId: 'retrosocial-webring',  // the ring's d-tag; change if you run a differently-named ring
     relays: ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net']
   };
-  document.getElementById('host-short').textContent = CONFIG.host.slice(0, 8) + '…' + CONFIG.host.slice(-4);
+  var HOST = '';                    // your pubkey (hex), from your signer
   var ta = document.getElementById('json');
   function set(id, t) { var e = document.getElementById(id); if (e) e.textContent = t; }
 
+  // ---- bech32 (hex <-> npub) ----
+  var CH = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+  function polymod(v){var G=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3],c=1,p,i;for(p=0;p<v.length;p++){var b=c>>25;c=((c&0x1ffffff)<<5)^v[p];for(i=0;i<5;i++)if((b>>i)&1)c^=G[i];}return c;}
+  function hrpExp(h){var r=[],i;for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)>>5);r.push(0);for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)&31);return r;}
+  function cksum(h,d){var v=hrpExp(h).concat(d).concat([0,0,0,0,0,0]),m=polymod(v)^1,r=[],p;for(p=0;p<6;p++)r.push((m>>(5*(5-p)))&31);return r;}
+  function to5(by){var acc=0,bits=0,r=[],i;for(i=0;i<by.length;i++){acc=(acc<<8)|by[i];bits+=8;while(bits>=5){bits-=5;r.push((acc>>bits)&31);}}if(bits>0)r.push((acc<<(5-bits))&31);return r;}
+  function hexToNpub(hex){var b=[],i;for(i=0;i<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16));var d=to5(b),comb=d.concat(cksum('npub',d)),s='npub1',j;for(j=0;j<comb.length;j++)s+=CH.charAt(comb[j]);return s;}
+  function npubToHex(np){try{np=String(np).toLowerCase();var pos=np.lastIndexOf('1');if(pos<0)return '';var data=np.slice(pos+1),w=[],i;for(i=0;i<data.length;i++){var v=CH.indexOf(data[i]);if(v<0)return '';w.push(v);}w=w.slice(0,w.length-6);var acc=0,bits=0,by=[];for(i=0;i<w.length;i++){acc=(acc<<5)|w[i];bits+=5;while(bits>=8){bits-=8;by.push((acc>>bits)&255);}}return by.map(function(b){return b.toString(16).padStart(2,'0');}).join('');}catch(e){return '';}}
+
+  // ---- host identity (from your signer) ----
+  function getHost() {
+    if (HOST) return Promise.resolve(HOST);
+    if (!window.nostr || typeof window.nostr.getPublicKey !== 'function') return Promise.reject(new Error('no-signer'));
+    return Promise.resolve(window.nostr.getPublicKey()).then(function (pk) { HOST = pk; try { var n = hexToNpub(pk); set('host-short', n.slice(0, 12) + '…' + n.slice(-6)); } catch (e) {} return pk; });
+  }
+
+  // ---- Load my ring, or seed from my profile the first time ----
   document.getElementById('load').addEventListener('click', function () {
-    set('load-status', 'Loading…');
-    var best = null, open = CONFIG.relays.length;
-    CONFIG.relays.forEach(function (url) {
-      var ws; try { ws = new WebSocket(url); } catch (e) { if (--open <= 0 && !best) set('load-status', 'No ring published yet.'); return; }
-      var sub = 'ld-' + Math.random().toString(36).slice(2, 9);
-      ws.onopen = function () { try { ws.send(JSON.stringify(['REQ', sub, { kinds: [30078], authors: [CONFIG.host], '#d': [CONFIG.ringId], limit: 1 }])); } catch (e) {} };
-      ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (!Array.isArray(d)) return;
-        if (d[0] === 'EVENT' && d[1] === sub) { var ev = d[2]; if (ev && (!best || ev.created_at > best.created_at)) { best = ev; try { ta.value = JSON.stringify(JSON.parse(ev.content), null, 2); set('load-status', 'Loaded current ring.'); } catch (e) { set('load-status', 'Loaded, but content was not JSON.'); } } }
-        else if (d[0] === 'EOSE' && d[1] === sub) { try { ws.close(); } catch (e) {} } };
-      ws.onerror = function () { try { ws.close(); } catch (e) {} };
-      ws.onclose = function () { if (--open <= 0 && !best) set('load-status', 'No ring published yet (publish to create it).'); };
-    });
+    getHost().then(function (host) {
+      set('load-status', 'Looking for your ring…');
+      var ring = null, profile = null, open = CONFIG.relays.length, done = false;
+      function finish() {
+        if (done) return; done = true; clearTimeout(timer);
+        if (ring) { try { ta.value = JSON.stringify(JSON.parse(ring.content), null, 2); set('load-status', 'Loaded your current ring.'); } catch (e) { set('load-status', 'Loaded, but content was not JSON.'); } return; }
+        var meta = {}; try { meta = profile ? JSON.parse(profile.content) : {}; } catch (e) {}
+        var me = { npub: hexToNpub(host) };
+        if (meta.website) me.url = String(meta.website).replace(/\/+$/, '');
+        if (meta.name || meta.display_name) me.name = meta.name || meta.display_name;
+        ta.value = JSON.stringify({ name: 'Retrosocial Webring', members: [me] }, null, 2);
+        set('load-status', 'No ring yet. Seeded you from your Nostr profile. Add members, then publish.');
+      }
+      var timer = setTimeout(finish, 4000);
+      CONFIG.relays.forEach(function (url) {
+        var ws; try { ws = new WebSocket(url); } catch (e) { if (--open <= 0) finish(); return; }
+        var s1 = 'r-' + Math.random().toString(36).slice(2, 7), s2 = 'p-' + Math.random().toString(36).slice(2, 7);
+        ws.onopen = function () { try { ws.send(JSON.stringify(['REQ', s1, { kinds: [30078], authors: [host], '#d': [CONFIG.ringId], limit: 1 }])); ws.send(JSON.stringify(['REQ', s2, { kinds: [0], authors: [host], limit: 1 }])); } catch (e) {} };
+        ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (!Array.isArray(d)) return;
+          if (d[0] === 'EVENT' && d[1] === s1) { var ev = d[2]; if (ev && (!ring || ev.created_at > ring.created_at)) ring = ev; }
+          else if (d[0] === 'EVENT' && d[1] === s2) { var pv = d[2]; if (pv && (!profile || pv.created_at > profile.created_at)) profile = pv; } };
+        ws.onerror = function () { try { ws.close(); } catch (e) {} };
+        ws.onclose = function () { if (--open <= 0) finish(); };
+      });
+    }).catch(function () { set('load-status', 'Need a Nostr signer (NostrKey) to manage your ring.'); });
   });
 
+  // ---- Sign & publish ----
   document.getElementById('publish').addEventListener('click', function () {
     var parsed;
     try { parsed = JSON.parse(ta.value); } catch (e) { set('status', 'Invalid JSON: ' + e.message); return; }
     if (!parsed || !Array.isArray(parsed.members)) { set('status', 'Need a "members" array.'); return; }
     if (!window.nostr || typeof window.nostr.signEvent !== 'function') { set('status', 'Need a Nostr signer (NostrKey).'); return; }
-    set('status', 'Checking key…');
-    Promise.resolve(window.nostr.getPublicKey()).then(function (pk) {
-      if (pk !== CONFIG.host) { set('status', 'Signer key is not the ring host. Switch to the host identity and try again.'); return; }
-      set('status', 'Waiting for your signer…');
-      var tags = [['d', CONFIG.ringId], ['t', 'retrosocial-webring'], ['title', String(parsed.name || 'Retrosocial Webring')]];
+    set('status', 'Waiting for your signer…');
+    getHost().then(function (pk) {
+      var tags = [['d', CONFIG.ringId], ['t', 'retrosocial-webring'], ['title', String(parsed.name || 'Retrosocial Webring')], ['manage', location.href.replace(/[#?].*$/, '')]];
       parsed.members.forEach(function (m) {
         if (m && m.url) { m.url = String(m.url).replace(/\/+$/, ''); tags.push(['r', m.url]); }
         if (m && m.npub) { var hx = npubToHex(m.npub); if (hx) tags.push(['p', hx]); }
       });
       return window.nostr.signEvent({ kind: 30078, created_at: Math.floor(Date.now() / 1000), tags: tags, content: JSON.stringify(parsed) }).then(function (signed) {
         if (!signed || !signed.id) { set('status', 'Signing did not complete.'); return; }
-        var sent = 0;
-        CONFIG.relays.forEach(function (url) { try { var ws = new WebSocket(url); ws.onopen = function () { try { ws.send(JSON.stringify(['EVENT', signed])); sent++; } catch (e) {} setTimeout(function () { try { ws.close(); } catch (e) {} }, 1500); }; } catch (e) {} });
-        set('status', 'Published the ring (' + (parsed.members.length) + ' members). Give relays a moment, then check the widget.');
+        CONFIG.relays.forEach(function (url) { try { var ws = new WebSocket(url); ws.onopen = function () { try { ws.send(JSON.stringify(['EVENT', signed])); } catch (e) {} setTimeout(function () { try { ws.close(); } catch (e) {} }, 1500); }; } catch (e) {} });
+        set('status', 'Published the ring (' + parsed.members.length + ' members). Give relays a moment, then check the widget.');
       });
-    }).catch(function () { set('status', 'Cancelled.'); });
+    }).catch(function (e) { set('status', (e && e.message === 'no-signer') ? 'Need a Nostr signer (NostrKey).' : 'Cancelled.'); });
   });
 
-  // ---- Join requests inbox: find tagged DMs to the host, decrypt, offer one-click add ----
-  var CH = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
-  function polymod(v){var G=[0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3],c=1,p,i;for(p=0;p<v.length;p++){var b=c>>25;c=((c&0x1ffffff)<<5)^v[p];for(i=0;i<5;i++)if((b>>i)&1)c^=G[i];}return c;}
-  function hrpExp(h){var r=[],i;for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)>>5);r.push(0);for(i=0;i<h.length;i++)r.push(h.charCodeAt(i)&31);return r;}
-  function cksum(h,d){var v=hrpExp(h).concat(d).concat([0,0,0,0,0,0]),m=polymod(v)^1,r=[],p;for(p=0;p<6;p++)r.push((m>>(5*(5-p)))&31);return r;}
-  function to5(bytes){var acc=0,bits=0,r=[],i;for(i=0;i<bytes.length;i++){acc=(acc<<8)|bytes[i];bits+=8;while(bits>=5){bits-=5;r.push((acc>>bits)&31);}}if(bits>0)r.push((acc<<(5-bits))&31);return r;}
-  function hexToNpub(hex){var b=[],i;for(i=0;i<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16));var d=to5(b),comb=d.concat(cksum('npub',d)),s='npub1',j;for(j=0;j<comb.length;j++)s+=CH.charAt(comb[j]);return s;}
-  function npubToHex(np){try{np=String(np).toLowerCase();var pos=np.lastIndexOf('1');if(pos<0)return '';var data=np.slice(pos+1),w=[],i;for(i=0;i<data.length;i++){var v=CH.indexOf(data[i]);if(v<0)return '';w.push(v);}w=w.slice(0,w.length-6);var acc=0,bits=0,by=[];for(i=0;i<w.length;i++){acc=(acc<<5)|w[i];bits+=5;while(bits>=8){bits-=8;by.push((acc>>bits)&255);}}return by.map(function(b){return b.toString(16).padStart(2,'0');}).join('');}catch(e){return '';}}
-
+  // ---- Join requests inbox ----
   function addMember(url, pubkeyHex) {
     var parsed; try { parsed = JSON.parse(ta.value); } catch (e) { set('req-status', 'Fix the members JSON above first.'); return; }
     if (!Array.isArray(parsed.members)) parsed.members = [];
@@ -134,17 +154,19 @@
   }
 
   document.getElementById('load-req').addEventListener('click', function () {
-    if (!window.nostr || !window.nostr.nip04 || typeof window.nostr.nip04.decrypt !== 'function') { set('req-status', 'Your signer must support NIP-04 decrypt. Sign in as the host.'); return; }
-    set('req-status', 'Loading…'); document.getElementById('requests').textContent = '';
-    var events = {}, open = CONFIG.relays.length;
-    CONFIG.relays.forEach(function (url) {
-      var ws; try { ws = new WebSocket(url); } catch (e) { if (--open <= 0) finishReq(events); return; }
-      var sub = 'jr-' + Math.random().toString(36).slice(2, 9);
-      ws.onopen = function () { try { ws.send(JSON.stringify(['REQ', sub, { kinds: [4], '#p': [CONFIG.host], '#t': ['retrosocial-webring-join'], limit: 100 }])); } catch (e) {} };
-      ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (!Array.isArray(d)) return; if (d[0] === 'EVENT' && d[1] === sub) { var ev = d[2]; if (ev && ev.id && !events[ev.id]) events[ev.id] = ev; } else if (d[0] === 'EOSE' && d[1] === sub) { try { ws.close(); } catch (e) {} } };
-      ws.onerror = function () { try { ws.close(); } catch (e) {} };
-      ws.onclose = function () { if (--open <= 0) finishReq(events); };
-    });
+    if (!window.nostr || !window.nostr.nip04 || typeof window.nostr.nip04.decrypt !== 'function') { set('req-status', 'Your signer must support NIP-04 decrypt.'); return; }
+    getHost().then(function (host) {
+      set('req-status', 'Loading…'); document.getElementById('requests').textContent = '';
+      var events = {}, open = CONFIG.relays.length;
+      CONFIG.relays.forEach(function (url) {
+        var ws; try { ws = new WebSocket(url); } catch (e) { if (--open <= 0) finishReq(events); return; }
+        var sub = 'jr-' + Math.random().toString(36).slice(2, 9);
+        ws.onopen = function () { try { ws.send(JSON.stringify(['REQ', sub, { kinds: [4], '#p': [host], '#t': ['retrosocial-webring-join'], limit: 100 }])); } catch (e) {} };
+        ws.onmessage = function (m) { var d; try { d = JSON.parse(m.data); } catch (e) { return; } if (!Array.isArray(d)) return; if (d[0] === 'EVENT' && d[1] === sub) { var ev = d[2]; if (ev && ev.id && !events[ev.id]) events[ev.id] = ev; } else if (d[0] === 'EOSE' && d[1] === sub) { try { ws.close(); } catch (e) {} } };
+        ws.onerror = function () { try { ws.close(); } catch (e) {} };
+        ws.onclose = function () { if (--open <= 0) finishReq(events); };
+      });
+    }).catch(function () { set('req-status', 'Need a Nostr signer (NostrKey) signed in as the host.'); });
   });
 
   function finishReq(events) {
