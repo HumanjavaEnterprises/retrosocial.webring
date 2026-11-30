@@ -61,8 +61,11 @@
       + '.rsw-sheet h2{margin:4px 0 2px;font-size:18px;color:var(--rsw-text);}'
       + '.rsw-sheet .rsw-close{float:right;color:var(--rsw-mute);background:none;border:none;font-size:22px;cursor:pointer;line-height:1;}'
       + '.rsw-sheet .rsw-wrap{max-width:620px;margin:0 auto;}'
-      + '.rsw-manage{display:inline-block;margin:2px 0 8px;color:var(--rsw-accent);font-size:13px;text-decoration:none;}'
-      + '.rsw-manage:hover{text-decoration:underline;}'
+      + '.rsw-join-top{border:1px solid var(--rsw-line);border-radius:12px;padding:14px;margin:12px 0 20px;background:var(--rsw-card);}'
+      + '.rsw-join-h{color:var(--rsw-text);font-weight:600;margin-bottom:2px;}'
+      + '.rsw-dir-h{color:var(--rsw-mute);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace;margin:4px 0 2px;}'
+      + '.rsw-manage{display:block;margin:20px 0 0;padding-top:14px;border-top:1px solid var(--rsw-line);color:var(--rsw-mute);font-size:12px;text-decoration:none;text-align:center;}'
+      + '.rsw-manage:hover{color:var(--rsw-accent);text-decoration:underline;}'
       + '.rsw-member{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--rsw-line);border-radius:10px;padding:10px 12px;margin:10px 0;}'
       + '.rsw-ava{width:38px;height:38px;border-radius:50%;flex:none;background:#1a2740;object-fit:cover;border:1px solid var(--rsw-line);}'
       + '.rsw-member .rsw-m-name{color:var(--rsw-text);font-weight:600;}'
@@ -119,8 +122,20 @@
     var close = document.createElement('button'); close.className = 'rsw-close'; close.textContent = '×'; close.onclick = closeSheet; wrap.appendChild(close);
     var h = document.createElement('h2'); h.textContent = ringName; wrap.appendChild(h);
     var sub = document.createElement('p'); sub.className = 'rsw-status'; sub.textContent = members.length + (members.length === 1 ? ' member in the ring.' : ' members in the ring. A curated circle.'); wrap.appendChild(sub);
-    if (CONFIG.manage) { var mg = document.createElement('a'); mg.className = 'rsw-manage'; mg.href = CONFIG.manage; mg.target = '_blank'; mg.rel = 'noopener'; mg.textContent = '⚙ Host? Manage the ring →'; wrap.appendChild(mg); }
+    // PRIMARY CTA: request to join (top)
+    var join = document.createElement('div'); join.className = 'rsw-join rsw-join-top';
+    var jh = document.createElement('div'); jh.className = 'rsw-join-h'; jh.textContent = 'Request to join'; join.appendChild(jh);
+    var jp = document.createElement('p'); jp.className = 'rsw-status'; jp.textContent = 'Sign in with your Nostr key and send a private request to the ring host. Add your site, or just your profile. If it is a fit, you get added.'; join.appendChild(jp);
+    var input = document.createElement('input'); input.type = 'text'; input.placeholder = 'https://your-site.com  (optional)'; join.appendChild(input);
+    var sendRow = document.createElement('div');
+    var send = document.createElement('button'); send.className = 'rsw-send'; send.textContent = 'Send join request →';
+    statusEl = document.createElement('span'); statusEl.className = 'rsw-status'; statusEl.style.marginLeft = '10px';
+    send.onclick = function () { requestJoin(input.value); };
+    sendRow.appendChild(send); sendRow.appendChild(statusEl); join.appendChild(sendRow);
+    wrap.appendChild(join);
 
+    // the directory
+    if (members.length) { var dh = document.createElement('p'); dh.className = 'rsw-dir-h'; dh.textContent = 'In the ring'; wrap.appendChild(dh); }
     members.forEach(function (m) {
       var hx = npubToHex(m.npub), p = hx && profiles[hx];
       var row = document.createElement('div'); row.className = 'rsw-member';
@@ -137,16 +152,9 @@
       wrap.appendChild(row);
     });
 
-    var join = document.createElement('div'); join.className = 'rsw-join';
-    var jh = document.createElement('div'); jh.style.color = 'var(--rsw-text)'; jh.style.fontWeight = '600'; jh.textContent = 'Request to join'; join.appendChild(jh);
-    var jp = document.createElement('p'); jp.className = 'rsw-status'; jp.textContent = 'Sign in with your Nostr key and send a private request to the ring host. Add your site, or just your profile. If it is a fit, you get added.'; join.appendChild(jp);
-    var input = document.createElement('input'); input.type = 'text'; input.placeholder = 'https://your-site.com  (optional)'; join.appendChild(input);
-    var sendRow = document.createElement('div');
-    var send = document.createElement('button'); send.className = 'rsw-send'; send.textContent = 'Send join request →';
-    statusEl = document.createElement('span'); statusEl.className = 'rsw-status'; statusEl.style.marginLeft = '10px';
-    send.onclick = function () { requestJoin(input.value); };
-    sendRow.appendChild(send); sendRow.appendChild(statusEl); join.appendChild(sendRow);
-    wrap.appendChild(join);
+    // host: demoted to the bottom
+    if (CONFIG.manage) { var mg = document.createElement('a'); mg.className = 'rsw-manage'; mg.href = CONFIG.manage; mg.target = '_blank'; mg.rel = 'noopener'; mg.textContent = 'Run this ring? Manage it →'; wrap.appendChild(mg); }
+
     sheet.appendChild(wrap);
   }
   function openSheet() { renderSheet(); bg.classList.add('open'); sheet.classList.add('open'); }
